@@ -79,18 +79,24 @@ if page == "Overview":
     each capturing a different dimension of value:
     """)
 
-    col1, col2, col3, col4 = st.columns(4)
     m = engine.metrics
-    col1.metric("Combined R²", f"{m['r2']:.4f}")
-    col2.metric("MAE", f"€{m['mae']:,.0f}")
-    col3.metric("Median Error", f"€{m['median_ae']:,.0f}")
-    col4.metric("MAPE", f"{m['mape']:.1f}%")
+    ret = m['returning']
+    st.caption(
+        f"Results for returning players: {ret['n']:,} players in the 2024 test season "
+        "who have an earlier season on record."
+    )
+    col1, col2, col3 = st.columns(3)
+    col1.metric("R² (log), returning players", f"{ret['r2']:.3f}")
+    col2.metric("Median error", f"€{ret['median_ae']:,.0f}")
+    col3.metric(
+        "Lower median error than last known value",
+        f"{1 - ret['median_ae'] / ret['baseline_median_ae']:.0%}",
+    )
 
     st.markdown("---")
 
     # Sub-model comparison
-    st.subheader("Sub-Model Performance")
-    sub = m.get('sub_model_r2', {})
+    st.subheader("Sub-Models")
     weights = m.get('meta_weights', {})
 
     model_data = pd.DataFrame({
@@ -100,11 +106,6 @@ if page == "Overview":
             'Position-specific talent (per-position models)',
             'Playing time, tactical contribution, reliability',
         ],
-        'R²': [
-            sub.get('model2_market', 0),
-            sub.get('model2b_ability', 0),
-            sub.get('model3_utility', 0),
-        ],
         'Weight': [
             weights.get('model2', 0),
             weights.get('model2b', 0),
@@ -113,7 +114,7 @@ if page == "Overview":
     })
 
     st.dataframe(
-        model_data.style.format({'R²': '{:.4f}', 'Weight': '{:.4f}'}),
+        model_data.style.format({'Weight': '{:.3f}'}),
         use_container_width=True, hide_index=True,
     )
 
@@ -285,15 +286,6 @@ elif page == "Model Performance":
 
     m = engine.metrics
 
-    # Key metrics
-    st.subheader("Combined Model Metrics")
-    c1, c2, c3, c4, c5 = st.columns(5)
-    c1.metric("R²", f"{m['r2']:.4f}")
-    c2.metric("RMSE (log)", f"{m['rmse_log']:.4f}")
-    c3.metric("MAE", f"€{m['mae']:,.0f}")
-    c4.metric("Median AE", f"€{m['median_ae']:,.0f}")
-    c5.metric("MAPE", f"{m['mape']:.1f}%")
-
     # Comparison with a naive baseline
     ret = m.get('returning')
     new = m.get('new_players')
@@ -305,53 +297,63 @@ elif page == "Model Performance":
             'R² (log)': [f"{ret['r2']:.3f}", f"{ret['baseline_r2']:.3f}"],
             'Median error': [f"€{ret['median_ae']:,.0f}", f"€{ret['baseline_median_ae']:,.0f}"],
         }).set_index('Method'))
-    if new:
-        st.caption(f"For the {new['n']:,} players with no earlier season, R² is only {new['r2']:.3f}.")
 
-    # Sub-model R² comparison
-    st.subheader("Sub-Model Comparison")
-    sub = m.get('sub_model_r2', {})
-    bar_df = pd.DataFrame({
-        'Model': ['Market\nPerception', 'Inherent\nAbility', 'Club\nUtility', 'Combined'],
-        'R²': [
-            sub.get('model2_market', 0),
-            sub.get('model2b_ability', 0),
-            sub.get('model3_utility', 0),
-            m['r2'],
-        ],
-    })
-    fig = px.bar(
-        bar_df, x='Model', y='R²', text='R²',
-        title='R² by Sub-Model vs Combined',
-        color='Model',
-        color_discrete_sequence=['#4C78A8', '#72B7B2', '#54A24B', '#E45756'],
-    )
-    fig.update_traces(texttemplate='%{text:.4f}', textposition='outside')
-    fig.update_layout(height=400, showlegend=False, yaxis_range=[0, 1])
-    st.plotly_chart(fig, use_container_width=True)
+    with st.expander("Full results, including players with no earlier season"):
+        if new:
+            st.caption(f"For the {new['n']:,} players with no earlier season, R² is {new['r2']:.3f}.")
+        # Key metrics
+        st.subheader("Combined Model Metrics")
+        c1, c2, c3, c4, c5 = st.columns(5)
+        c1.metric("R²", f"{m['r2']:.4f}")
+        c2.metric("RMSE (log)", f"{m['rmse_log']:.4f}")
+        c3.metric("MAE", f"€{m['mae']:,.0f}")
+        c4.metric("Median AE", f"€{m['median_ae']:,.0f}")
+        c5.metric("MAPE", f"{m['mape']:.1f}%")
 
-    # Error by tier
-    st.subheader("Error by Value Tier")
-    from src.utils.metrics import tier_analysis
-    tiers = tier_analysis(results['actual_value'], results['pred_combined'])
-    st.dataframe(
-        tiers.style.format({
-            'Median Value': '€{:,.0f}', 'Median Error': '€{:,.0f}',
-            'Median % Error': '{:.1f}%',
-        }),
-        use_container_width=True,
-    )
+        # Sub-model R² comparison
+        st.subheader("Sub-Model Comparison")
+        sub = m.get('sub_model_r2', {})
+        bar_df = pd.DataFrame({
+            'Model': ['Market\nPerception', 'Inherent\nAbility', 'Club\nUtility', 'Combined'],
+            'R²': [
+                sub.get('model2_market', 0),
+                sub.get('model2b_ability', 0),
+                sub.get('model3_utility', 0),
+                m['r2'],
+            ],
+        })
+        fig = px.bar(
+            bar_df, x='Model', y='R²', text='R²',
+            title='R² by Sub-Model vs Combined',
+            color='Model',
+            color_discrete_sequence=['#4C78A8', '#72B7B2', '#54A24B', '#E45756'],
+        )
+        fig.update_traces(texttemplate='%{text:.4f}', textposition='outside')
+        fig.update_layout(height=400, showlegend=False, yaxis_range=[0, 1])
+        st.plotly_chart(fig, use_container_width=True)
 
-    # Error distribution
-    st.subheader("Prediction Error Distribution")
-    fig = px.histogram(
-        results[results['actual_value'] > 1_000_000],
-        x='error_pct', nbins=80,
-        labels={'error_pct': 'Absolute Error %'},
-        title='Error Distribution (players valued >€1M)',
-    )
-    fig.update_layout(height=400)
-    st.plotly_chart(fig, use_container_width=True)
+        # Error by tier
+        st.subheader("Error by Value Tier")
+        from src.utils.metrics import tier_analysis
+        tiers = tier_analysis(results['actual_value'], results['pred_combined'])
+        st.dataframe(
+            tiers.style.format({
+                'Median Value': '€{:,.0f}', 'Median Error': '€{:,.0f}',
+                'Median % Error': '{:.1f}%',
+            }),
+            use_container_width=True,
+        )
+
+        # Error distribution
+        st.subheader("Prediction Error Distribution")
+        fig = px.histogram(
+            results[results['actual_value'] > 1_000_000],
+            x='error_pct', nbins=80,
+            labels={'error_pct': 'Absolute Error %'},
+            title='Error Distribution (players valued >€1M)',
+        )
+        fig.update_layout(height=400)
+        st.plotly_chart(fig, use_container_width=True)
 
     # Meta-learner weights
     st.subheader("Equal Weights")
