@@ -294,6 +294,20 @@ elif page == "Model Performance":
     c4.metric("Median AE", f"€{m['median_ae']:,.0f}")
     c5.metric("MAPE", f"{m['mape']:.1f}%")
 
+    # Comparison with a naive baseline
+    ret = m.get('returning')
+    new = m.get('new_players')
+    if ret:
+        st.subheader("Model vs. Last Known Value")
+        st.markdown(f"Test-season players with an earlier season on record ({ret['n']:,}).")
+        st.table(pd.DataFrame({
+            'Method': ['TransferIQ', 'Last known value'],
+            'R² (log)': [f"{ret['r2']:.3f}", f"{ret['baseline_r2']:.3f}"],
+            'Median error': [f"€{ret['median_ae']:,.0f}", f"€{ret['baseline_median_ae']:,.0f}"],
+        }).set_index('Method'))
+    if new:
+        st.caption(f"For the {new['n']:,} players with no earlier season, R² is only {new['r2']:.3f}.")
+
     # Sub-model R² comparison
     st.subheader("Sub-Model Comparison")
     sub = m.get('sub_model_r2', {})

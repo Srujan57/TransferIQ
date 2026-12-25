@@ -163,6 +163,25 @@ class TransferIQValuation:
             'model2b_ability': m2b_r2,
             'model3_utility': m3_r2,
         }
+        # Compare against the simplest possible guess: the player's last known
+        # value. Only players with a season in the training data have one.
+        prev = df_test['prev_market_value'].to_numpy(dtype=float)
+        has_prev = ~np.isnan(prev)
+        if has_prev.any():
+            y_ret = y_meta_test[has_prev]
+            self.metrics['returning'] = {
+                'n': int(has_prev.sum()),
+                'r2': r2_score(y_ret, final_pred_log[has_prev]),
+                'median_ae': float(np.median(np.abs(actual_eur[has_prev] - final_pred_eur[has_prev]))),
+                'baseline_r2': r2_score(y_ret, np.log1p(prev[has_prev])),
+                'baseline_median_ae': float(np.median(np.abs(actual_eur[has_prev] - prev[has_prev]))),
+            }
+        if (~has_prev).any():
+            self.metrics['new_players'] = {
+                'n': int((~has_prev).sum()),
+                'r2': r2_score(y_meta_test[~has_prev], final_pred_log[~has_prev]),
+            }
+
         self.metrics['meta_weights'] = {
             'model2': 1/3,
             'model2b': 1/3,

@@ -13,7 +13,7 @@ MODEL2B_FEATURES = [
     # ── Foundation (shared with all 3 models) ─────────────────────────────
     'age', 'age_sq', 'prime_age', 'past_prime',
     'sub_position_enc', 'position_enc',
-    'log_highest_mv', 'prev_market_value', 'career_avg_rating',
+    'prev_market_value', 'career_avg_rating',
     'Rating', 'contract_years_remaining',
     # ── Ability extensions ────────────────────────────────────────────────
     'Gls', 'Ast', 'G+A', 'G_minus_PK',

@@ -77,19 +77,6 @@ def normalise_schema(df):
         df['total_assists']        = df.groupby('player_id')['tm_assists'].cumsum()
         df['total_minutes_played'] = df.groupby('player_id')['tm_minutes'].cumsum()
 
-    # ── Market value growth ratio ─────────────────────────────────────────
-    # FINALMASTER has mv_growth_ratio pre-computed. For master_all_seasons
-    # we derive it as current_mv / previous_season_mv per player.
-    if 'mv_growth_ratio' not in df.columns:
-        df = df.sort_values(['player_id', 'Season_End_Year'])
-        df['prev_mv'] = df.groupby('player_id')['market_value_in_eur'].shift(1)
-        df['mv_growth_ratio'] = (
-            df['market_value_in_eur'] / df['prev_mv'].clip(lower=1)
-        )
-        # First season for a player has no previous value — fill with 1.0 (neutral)
-        df['mv_growth_ratio'] = df['mv_growth_ratio'].fillna(1.0)
-        df.drop(columns=['prev_mv'], inplace=True)
-
     return df
 
 
@@ -129,12 +116,6 @@ def engineer_features(df):
     df['log_transfer_fee'] = np.log1p(df['transfer_fee'])
     df['start_rate']       = df['Starts_Playing'] / df['MP_Playing'].clip(lower=1)
     df['mins_per_app']     = df['tm_minutes'] / df['tm_appearances'].clip(lower=1)
-
-    # ── Highest market value (publicly available Transfermarkt data) ─────
-    # Static per player, same value in both datasets (verified 100%).
-    # Represents the player's all-time peak valuation — public knowledge
-    # available to any scout or analyst before making a prediction.
-    df['log_highest_mv'] = np.log1p(df['highest_market_value_in_eur'])
 
     # ── Previous season market value ─────────────────────────────────────
     # For multi-season data (training): shift(1) within each player.

@@ -12,14 +12,14 @@ MODEL2_FEATURES = [
     # ── Foundation (shared with all 3 models) ─────────────────────────────
     'age', 'age_sq', 'prime_age', 'past_prime',
     'sub_position_enc', 'position_enc',
-    'log_highest_mv', 'prev_market_value', 'career_avg_rating',
+    'prev_market_value', 'career_avg_rating',
     'Rating', 'contract_years_remaining',
     # ── Market extensions ─────────────────────────────────────────────────
     'height_in_cm', 'foot_enc',
     'international_caps', 'international_goals', 'intl_goal_rate', 'rating_x_caps',
     'league_ranking', 'League_enc', 'squad_size',
     'has_league_rating', 'has_fbref_data',
-    'log_transfer_fee', 'mv_growth_ratio',
+    'log_transfer_fee',
 ]
 
 TARGET = 'log_market_value'
